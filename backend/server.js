@@ -1,16 +1,34 @@
+
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
 const connectDB = require("./db");
+
+// Import routes
 const urlRoutes = require("./routes/urlRoutes");
 const summaryRoutes = require("./routes/summaryRoutes");
+const youtubeRoutes = require("./routes/youtubeRoutes");
+
+// Debug route imports
+console.log("URL Routes:", typeof urlRoutes);
+console.log("Summary Routes:", typeof summaryRoutes);
+console.log("YouTube Routes:", typeof youtubeRoutes);
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
+
+// Validate route imports
+if (
+  typeof urlRoutes !== "function" ||
+  typeof summaryRoutes !== "function" ||
+  typeof youtubeRoutes !== "function"
+) {
+  throw new Error("Invalid route import. Check module.exports in route files.");
+}
 
 // URL Shortener API
 app.use("/api/urls", urlRoutes);
@@ -20,6 +38,9 @@ app.use("/", urlRoutes);
 
 // AI Text Summarizer API
 app.use("/api/summarize", summaryRoutes);
+
+// YouTube Summarizer API
+app.use("/api/youtube", youtubeRoutes);
 
 // Home route
 app.get("/", (req, res) => {
@@ -59,6 +80,7 @@ async function startServer() {
       console.log("URL Shortener: POST /api/urls/shorten");
       console.log("URL Redirect: GET /:shortCode");
       console.log("Text Summarizer: POST /api/summarize");
+      console.log("YouTube Summarizer: POST /api/youtube/summarize");
     });
   } catch (error) {
     console.error("Failed to start server:", error.message);
