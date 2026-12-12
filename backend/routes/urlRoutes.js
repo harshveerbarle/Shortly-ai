@@ -41,11 +41,14 @@ router.post("/shorten", async (req, res) => {
       shortCode,
     });
 
+    const publicBaseUrl =
+      process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 5000}`;
+
     res.status(201).json({
       success: true,
       originalUrl: savedUrl.originalUrl,
       shortCode: savedUrl.shortCode,
-      shortUrl: `http://localhost:${process.env.PORT || 5000}/${savedUrl.shortCode}`,
+      shortUrl: `${publicBaseUrl.replace(/\/$/, "")}/${savedUrl.shortCode}`,
     });
   } catch (error) {
     console.error("Shorten error:", error.message);
