@@ -12,6 +12,7 @@ ShortlyAI is a web application that simplifies links and summarizes text using A
 - 📝 **Summary Length Options** – Choose short, medium, or detailed summaries.
 - 📋 **Copy to Clipboard** – Easily copy shortened URLs and generated summaries.
 - 📱 **Responsive UI** – Simple and user-friendly interface.
+- 🔐 **Account authentication** – Sign up and sign in with expiring JWT access tokens.
 
 ## 🛠️ Tech Stack
 
@@ -63,7 +64,18 @@ Create a `.env` file inside the `backend` folder:
 PORT=5000
 MONGODB_URI=your_mongodb_connection_string
 GROQ_API_KEY=your_groq_api_key
+JWT_SECRET=
 ```
+
+Generate a secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Authentication is available at `POST /api/auth/signup` and `POST /api/auth/login`.
+Tokens expire after one hour. Include `Authorization: Bearer <token>` when calling
+the URL shortening and summarization endpoints. Short URL redirects remain public.
 
 Start the backend:
 
@@ -90,13 +102,13 @@ Open the local URL displayed by Vite, usually `http://localhost:5173`.
 | `PORT` | Backend server port |
 | `MONGODB_URI` | MongoDB connection string |
 | `GROQ_API_KEY` | API key for AI summarization |
+| `JWT_SECRET` | Secret used to sign JWTs (at least 32 characters) |
 
 **Note:** Never commit your `.env` file or expose your API keys.
 
 ## 🔮 Future Improvements
 
 - YouTube video summarization
-- User authentication
 - Summary and URL history
 - User profile and theme customization
 

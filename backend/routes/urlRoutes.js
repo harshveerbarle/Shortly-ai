@@ -1,11 +1,12 @@
 const express = require("express");
 const crypto = require("crypto");
 const Url = require("../models/Url");
+const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
 
 // Create short URL
-router.post("/shorten", async (req, res) => {
+router.post("/shorten", requireAuth, async (req, res) => {
   try {
     const { originalUrl } = req.body;
 

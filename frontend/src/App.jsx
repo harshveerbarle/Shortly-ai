@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import AuthPage from "./AuthPage.jsx";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
@@ -21,6 +22,84 @@ const features = [
 ];
 
 function App() {
+  const [token, setToken] = useState(() => localStorage.getItem("shortlyai_token") || "");
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(
+    () => Boolean(localStorage.getItem("shortlyai_token"))
+  );
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+
+    let active = true;
+
+    async function verifySession() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Your session has expired. Please sign in again.");
+        }
+
+        if (active) {
+          setUser(data.user);
+        }
+      } catch {
+        if (active) {
+          localStorage.removeItem("shortlyai_token");
+          setToken("");
+          setAuthError("Your session could not be verified. Please sign in again.");
+        }
+      } finally {
+        if (active) {
+          setAuthChecking(false);
+        }
+      }
+    }
+
+    verifySession();
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  function handleAuthenticate(data) {
+    localStorage.setItem("shortlyai_token", data.token);
+    setToken(data.token);
+    setUser(data.user);
+    setAuthError("");
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("shortlyai_token");
+    setToken("");
+    setUser(null);
+  }
+
+  if (authChecking) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-600">
+        Verifying your session...
+      </main>
+    );
+  }
+
+  if (!token || !user) {
+    return <AuthPage onAuthenticate={handleAuthenticate} initialError={authError} />;
+  }
+
+  return <WorkspaceApp token={token} user={user} onLogout={handleLogout} />;
+}
+
+function WorkspaceApp({ token, user, onLogout }) {
   // URL Shortener states
   const [url, setUrl] = useState("");
   const [shortUrl, setShortUrl] = useState("");
@@ -71,6 +150,7 @@ function App() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             originalUrl: parsedUrl.href,
@@ -81,6 +161,9 @@ function App() {
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 401) {
+          handleLogout();
+        }
         throw new Error(data.message || "Failed to shorten URL.");
       }
 
@@ -127,6 +210,7 @@ function App() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             text: text.trim(),
@@ -138,6 +222,9 @@ function App() {
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 401) {
+          handleLogout();
+        }
         throw new Error(data.message || "Failed to summarize text.");
       }
 
@@ -198,12 +285,16 @@ function App() {
             </a>
           </div>
 
-          <a
-            href="#workspace"
-            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
-          >
-            Get Started →
-          </a>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-slate-600 sm:inline">{user.email}</span>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-600"
+            >
+              Sign out
+            </button>
+          </div>
         </nav>
       </header>
 

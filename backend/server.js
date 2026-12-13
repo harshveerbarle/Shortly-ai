@@ -9,11 +9,13 @@ const connectDB = require("./db");
 const urlRoutes = require("./routes/urlRoutes");
 const summaryRoutes = require("./routes/summaryRoutes");
 const youtubeRoutes = require("./routes/youtubeRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 // Debug route imports
 console.log("URL Routes:", typeof urlRoutes);
 console.log("Summary Routes:", typeof summaryRoutes);
 console.log("YouTube Routes:", typeof youtubeRoutes);
+console.log("Auth Routes:", typeof authRoutes);
 
 const app = express();
 
@@ -25,13 +27,15 @@ app.use(express.json({ limit: "1mb" }));
 if (
   typeof urlRoutes !== "function" ||
   typeof summaryRoutes !== "function" ||
-  typeof youtubeRoutes !== "function"
+  typeof youtubeRoutes !== "function" ||
+  typeof authRoutes !== "function"
 ) {
   throw new Error("Invalid route import. Check module.exports in route files.");
 }
 
 // URL Shortener API
 app.use("/api/urls", urlRoutes);
+app.use("/api/auth", authRoutes);
 
 // Short URL Redirect
 app.use("/", urlRoutes);
@@ -73,6 +77,10 @@ const PORT = process.env.PORT || 5000;
 
 async function startServer() {
   try {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+      throw new Error("JWT_SECRET must be configured with at least 32 characters.");
+    }
+
     await connectDB();
 
     app.listen(PORT, () => {
@@ -81,6 +89,7 @@ async function startServer() {
       console.log("URL Redirect: GET /:shortCode");
       console.log("Text Summarizer: POST /api/summarize");
       console.log("YouTube Summarizer: POST /api/youtube/summarize");
+      console.log("Authentication: POST /api/auth/signup and /api/auth/login");
     });
   } catch (error) {
     console.error("Failed to start server:", error.message);

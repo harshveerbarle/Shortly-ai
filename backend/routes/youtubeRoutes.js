@@ -1,6 +1,7 @@
 
 const express = require("express");
 const Groq = require("groq-sdk");
+const requireAuth = require("../middleware/requireAuth");
 
 const router = express.Router();
 
@@ -167,7 +168,7 @@ Do not use markdown or code fences.`,
 }
 
 // 5. YouTube summarization API
-router.post("/summarize", async (req, res) => {
+router.post("/summarize", requireAuth, async (req, res) => {
   try {
     const { videoUrl } = req.body;
 
